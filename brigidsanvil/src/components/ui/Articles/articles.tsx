@@ -142,10 +142,10 @@ const Articles = () => {
       <div className="utility-bits m-2">
         <h4>{"Han's Utility Bits"}</h4>
         <p>
-          This stuff's just for me to track how my progress is going with the
-          stub murder. It displays how many articles include the word 'stub' in
-          their tags, and how many drafts the world has. For full stats, check
-          the stats page!
+          This stuff&apos;s just for me to track how my progress is going with
+          the stub murder. It displays how many articles include the word
+          &apos;stub&apos; in their tags, and how many drafts the world has. For
+          full stats, check the stats page!
         </p>
         {stubCount + " stubs DONE"}
         <br />

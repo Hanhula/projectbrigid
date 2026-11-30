@@ -16,6 +16,16 @@ export function Filter({
 }) {
   const filterValue = column.getFilterValue() || undefined;
 
+  const firstValue = table
+    .getPreFilteredRowModel()
+    .flatRows[0]?.getValue(column.id);
+
+  const sortedUniqueValues = useMemo(() => {
+    return typeof firstValue === "number"
+      ? []
+      : Array.from(column.getFacetedUniqueValues().keys()).sort();
+  }, [firstValue, column]);
+
   const handleTagFilterChange = (selectedOptions: TagOption[]) => {
     const selectedValues = selectedOptions
       ? selectedOptions
@@ -207,22 +217,7 @@ export function Filter({
       </div>
     );
   } else {
-    const firstValue = table
-      .getPreFilteredRowModel()
-      .flatRows[0]?.getValue(column.id);
-
     const columnFilterValue = column.getFilterValue();
-
-    const getSortedUniqueValues = () => {
-      return typeof firstValue === "number"
-        ? []
-        : Array.from(column.getFacetedUniqueValues().keys()).sort();
-    };
-
-    const sortedUniqueValues = useMemo(getSortedUniqueValues, [
-      firstValue,
-      column,
-    ]);
 
     return (
       <>

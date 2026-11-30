@@ -27,7 +27,7 @@ import { DateTime } from "luxon";
 import { ArticleAuthorPieChart } from "./ArticleAuthorPieChart/articleAuthorPieChart";
 import { ArticleAuthorTypePieChart } from "./ArticleAuthorTypePieChart/articleAuthorTypePieChart";
 import { getFormattedDate } from "../Table/table-helpers";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 
 const convertToDateString = (date: WorldAnvilDate) => {
   if (date && date.date) {
@@ -49,158 +49,164 @@ export function WorldStatistics() {
   const summary = useAppSelector((state) =>
     articleSliceSelectors.selectWorldStatisticsSummary(state, world.id),
   );
-  const articles = worldArticles?.articles ?? [];
+  const articles = useMemo(
+    () => worldArticles?.articles ?? [],
+    [worldArticles],
+  );
   const isDetailed = currentDetailState.isFullDetail;
   const currentDate = useMemo(() => DateTime.now(), []);
 
   const displayArticleWarning = summary.articleCount > 1 ? false : true;
 
-  const calculateArticleStats = (articles: Article[]) => {
-    let publishedCount = 0;
-    let draftCount = 0;
-    let privateCount = 0;
-    let publicCount = 0;
-    let totalWordCount = 0;
-    let totalLikes = 0;
-    let totalViews = 0;
-    let totalComments = 0;
-    const activityCounts: { [monthYear: string]: number } = {};
-    const fanCounts: { [title: string]: number } = {};
-    let activeArticles = 0;
-    let staleArticles = 0;
-    let extraStaleArticles = 0;
-    let articlesUpdatedThisMonth = 0;
+  const calculateArticleStats = useCallback(
+    (articles: Article[]) => {
+      let publishedCount = 0;
+      let draftCount = 0;
+      let privateCount = 0;
+      let publicCount = 0;
+      let totalWordCount = 0;
+      let totalLikes = 0;
+      let totalViews = 0;
+      let totalComments = 0;
+      const activityCounts: { [monthYear: string]: number } = {};
+      const fanCounts: { [title: string]: number } = {};
+      let activeArticles = 0;
+      let staleArticles = 0;
+      let extraStaleArticles = 0;
+      let articlesUpdatedThisMonth = 0;
 
-    articles.forEach((article) => {
-      if (article.isDraft) {
-        draftCount++;
-      } else {
-        publishedCount++;
-      }
+      articles.forEach((article) => {
+        if (article.isDraft) {
+          draftCount++;
+        } else {
+          publishedCount++;
+        }
 
-      if (article.state === "private") {
-        privateCount++;
-      } else if (article.state === "public") {
-        publicCount++;
-      }
+        if (article.state === "private") {
+          privateCount++;
+        } else if (article.state === "public") {
+          publicCount++;
+        }
 
-      totalWordCount += article.wordcount ?? 0;
-      totalLikes += article.likes ?? 0;
-      totalViews += article.views ?? 0;
-      totalComments += article.comments?.length ?? 0;
+        totalWordCount += article.wordcount ?? 0;
+        totalLikes += article.likes ?? 0;
+        totalViews += article.views ?? 0;
+        totalComments += article.comments?.length ?? 0;
 
-      if (article.fans) {
-        article.fans.forEach((fan: { title: string }) => {
-          if (fanCounts[fan.title]) {
-            fanCounts[fan.title]++;
-          } else {
-            fanCounts[fan.title] = 1;
+        if (article.fans) {
+          article.fans.forEach((fan: { title: string }) => {
+            if (fanCounts[fan.title]) {
+              fanCounts[fan.title]++;
+            } else {
+              fanCounts[fan.title] = 1;
+            }
+          });
+        }
+
+        if (article.updateDate) {
+          const updateDateString = convertToDateString(article.updateDate);
+          const articleUpdateDateTime = DateTime.fromFormat(
+            updateDateString,
+            "yyyy-MM-dd 'at' HH:mm:ss",
+          );
+
+          if (!articleUpdateDateTime.isValid) {
+            return;
           }
-        });
+
+          const monthYear = articleUpdateDateTime.toFormat("yyyy-MM");
+          activityCounts[monthYear] = (activityCounts[monthYear] || 0) + 1;
+
+          const monthsSinceUpdate = currentDate.diff(
+            articleUpdateDateTime,
+            "months",
+          ).months;
+
+          if (monthsSinceUpdate < 1) {
+            articlesUpdatedThisMonth++;
+          }
+
+          if (monthsSinceUpdate >= 1 && monthsSinceUpdate < 2) {
+            activeArticles++;
+          }
+
+          if (monthsSinceUpdate > 6) {
+            staleArticles++;
+          }
+
+          if (monthsSinceUpdate > 12) {
+            extraStaleArticles++;
+          }
+        }
+
+        if (article.publicationDate) {
+          const publicationDateString = convertToDateString(
+            article.publicationDate,
+          );
+          const articlePublicationDateTime = DateTime.fromFormat(
+            publicationDateString,
+            "yyyy-MM-dd 'at' HH:mm:ss",
+          );
+
+          if (!articlePublicationDateTime.isValid) {
+            return;
+          }
+
+          const monthYear = articlePublicationDateTime.toFormat("yyyy-MM");
+          activityCounts[monthYear] = (activityCounts[monthYear] || 0) + 1;
+        }
+      });
+
+      const averageWordCount =
+        articles.length > 0 ? (totalWordCount / articles.length).toFixed(2) : 0;
+      const averageLikes =
+        articles.length > 0 ? (totalLikes / articles.length).toFixed(2) : 0;
+      const averageViews =
+        articles.length > 0 ? (totalViews / articles.length).toFixed(2) : 0;
+      const averageComments =
+        articles.length > 0 ? (totalComments / articles.length).toFixed(2) : 0;
+
+      let mostActiveMonth = "";
+      if (Object.keys(activityCounts).length !== 0) {
+        mostActiveMonth = Object.keys(activityCounts).reduce((a, b) =>
+          activityCounts[a] > activityCounts[b] ? a : b,
+        );
+      } else {
+        mostActiveMonth = "Unknown!";
       }
 
-      if (article.updateDate) {
-        const updateDateString = convertToDateString(article.updateDate);
-        const articleUpdateDateTime = DateTime.fromFormat(
-          updateDateString,
-          "yyyy-MM-dd 'at' HH:mm:ss",
-        );
+      const mostActiveMonthArticleCount = activityCounts[mostActiveMonth]
+        ? activityCounts[mostActiveMonth]
+        : "Unknown!";
 
-        if (!articleUpdateDateTime.isValid) {
-          return;
-        }
+      const topFans = Object.entries(fanCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10);
 
-        const monthYear = articleUpdateDateTime.toFormat("yyyy-MM");
-        activityCounts[monthYear] = (activityCounts[monthYear] || 0) + 1;
-
-        const monthsSinceUpdate = currentDate.diff(
-          articleUpdateDateTime,
-          "months",
-        ).months;
-
-        if (monthsSinceUpdate < 1) {
-          articlesUpdatedThisMonth++;
-        }
-
-        if (monthsSinceUpdate >= 1 && monthsSinceUpdate < 2) {
-          activeArticles++;
-        }
-
-        if (monthsSinceUpdate > 6) {
-          staleArticles++;
-        }
-
-        if (monthsSinceUpdate > 12) {
-          extraStaleArticles++;
-        }
-      }
-
-      if (article.publicationDate) {
-        const publicationDateString = convertToDateString(
-          article.publicationDate,
-        );
-        const articlePublicationDateTime = DateTime.fromFormat(
-          publicationDateString,
-          "yyyy-MM-dd 'at' HH:mm:ss",
-        );
-
-        if (!articlePublicationDateTime.isValid) {
-          return;
-        }
-
-        const monthYear = articlePublicationDateTime.toFormat("yyyy-MM");
-        activityCounts[monthYear] = (activityCounts[monthYear] || 0) + 1;
-      }
-    });
-
-    const averageWordCount =
-      articles.length > 0 ? (totalWordCount / articles.length).toFixed(2) : 0;
-    const averageLikes =
-      articles.length > 0 ? (totalLikes / articles.length).toFixed(2) : 0;
-    const averageViews =
-      articles.length > 0 ? (totalViews / articles.length).toFixed(2) : 0;
-    const averageComments =
-      articles.length > 0 ? (totalComments / articles.length).toFixed(2) : 0;
-
-    let mostActiveMonth = "";
-    if (Object.keys(activityCounts).length !== 0) {
-      mostActiveMonth = Object.keys(activityCounts).reduce((a, b) =>
-        activityCounts[a] > activityCounts[b] ? a : b,
-      );
-    } else {
-      mostActiveMonth = "Unknown!";
-    }
-
-    const mostActiveMonthArticleCount = activityCounts[mostActiveMonth]
-      ? activityCounts[mostActiveMonth]
-      : "Unknown!";
-
-    const topFans = Object.entries(fanCounts)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 10);
-
-    return {
-      publishedCount,
-      draftCount,
-      privateCount,
-      publicCount,
-      totalWordCount,
-      averageWordCount,
-      totalLikes,
-      averageLikes,
-      totalViews,
-      averageViews,
-      totalComments,
-      averageComments,
-      topFans,
-      mostActiveMonth,
-      mostActiveMonthArticleCount,
-      activeArticles,
-      staleArticles,
-      extraStaleArticles,
-      articlesUpdatedThisMonth,
-    };
-  };
+      return {
+        publishedCount,
+        draftCount,
+        privateCount,
+        publicCount,
+        totalWordCount,
+        averageWordCount,
+        totalLikes,
+        averageLikes,
+        totalViews,
+        averageViews,
+        totalComments,
+        averageComments,
+        topFans,
+        mostActiveMonth,
+        mostActiveMonthArticleCount,
+        activeArticles,
+        staleArticles,
+        extraStaleArticles,
+        articlesUpdatedThisMonth,
+      };
+    },
+    [currentDate],
+  );
 
   const {
     publishedCount,
@@ -225,7 +231,10 @@ export function WorldStatistics() {
     staleArticles,
     extraStaleArticles,
     articlesUpdatedThisMonth,
-  } = useMemo(() => calculateArticleStats(articles), [articles, currentDate]);
+  } = useMemo(
+    () => calculateArticleStats(articles),
+    [articles, calculateArticleStats],
+  );
 
   const creationDate = useMemo(() => {
     return world.creationDate

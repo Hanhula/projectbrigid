@@ -158,7 +158,7 @@ export default function FullCreate() {
             <p className="text-muted">
               Create your article! Either let Brigid create it on WorldAnvil for
               you, or create it locally and save it to WorldAnvil later. We aim
-              to save local drafts, but can't guarantee their safety!
+              to save local drafts, but can&apos;t guarantee their safety!
             </p>
             <Form onSubmit={handleSubmit}>
               <Form.Group className="mb-3" controlId="full-create-title">
@@ -218,7 +218,7 @@ export default function FullCreate() {
               <p className="text-muted">
                 We autosave all changes locally, but will NEVER update
                 WorldAnvil without permission. If you need to navigate away from
-                Brigid and aren't sure if your device will save your data,
+                Brigid and aren&apos;t sure if your device will save your data,
                 remember you can always export your changes and import them
                 later!
               </p>

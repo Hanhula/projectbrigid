@@ -75,6 +75,136 @@ import { downloadAllArticlesHtml } from "../ArticleView/article-export-helpers";
 // Add all solid icons to the library so you can use it in your components
 library.add(fas);
 
+function EditBrigidButton({
+  articleId,
+  articleTitle,
+}: {
+  articleId: string;
+  articleTitle: string;
+}) {
+  const [isLoading, setIsLoading] = useState(false);
+  const worldAnvilAPI = useWorldAnvilAPI();
+  const router = useRouter();
+  const dispatch = useDispatch();
+
+  const handleEdit = async () => {
+    if (isLoading) {
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await worldAnvilAPI.getArticle(articleId, true);
+      await router.push(`/worldanvil/articles/${articleId}/edit`);
+    } catch (error) {
+      console.error("Error loading article for Brigid editor:", error);
+      dispatch(
+        addNotification(
+          `Unable to load ${articleTitle} for editing.`,
+          "danger",
+        ),
+      );
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <Button
+      type="button"
+      onClick={() => void handleEdit()}
+      className="edit-url-brigid"
+      variant="secondary"
+      disabled={isLoading}
+      title={
+        isLoading
+          ? `Loading ${articleTitle} for editing`
+          : `Edit ${articleTitle} in Brigid`
+      }
+      aria-label={
+        isLoading
+          ? `Loading ${articleTitle} for editing`
+          : `Edit ${articleTitle} in Brigid`
+      }
+    >
+      <FontAwesomeIcon icon={faFileEdit} />
+    </Button>
+  );
+}
+
+function IconCell({ info, table }: { info: any; table: any }) {
+  const value = info.getValue() !== null ? String(info.getValue()) : "";
+  const [editing, setEditing] = useState(false);
+  const articleID = info.row.original.id;
+  const worldAnvilAPI = useWorldAnvilAPI();
+
+  return (
+    <div className="icon-container">
+      <EditableIcons
+        value={value}
+        onSave={async (newIcon) => {
+          const paginationState = table.getState().pagination;
+          await worldAnvilAPI.updateArticleByField(articleID, "icon", newIcon);
+          table.setPagination(paginationState);
+          await worldAnvilAPI.getArticle(articleID, true);
+          table.setPagination(paginationState);
+        }}
+        editing={editing}
+        setEditing={setEditing}
+      ></EditableIcons>
+    </div>
+  );
+}
+
+function ExcerptCell({ info, table }: { info: any; table: any }) {
+  const [expanded, setExpanded] = useState(false);
+  const [editing, setEditing] = useState(false);
+
+  const toggleExpand = () => {
+    setExpanded(!expanded);
+  };
+
+  const excerptValue = info.getValue() !== null ? String(info.getValue()) : "";
+  const isTruncated = !expanded;
+  const articleID = info.row.original.id;
+  const worldAnvilAPI = useWorldAnvilAPI();
+
+  return (
+    <div className="excerpt-container">
+      <EditableCell
+        value={excerptValue}
+        onSave={async (newExcerpt) => {
+          const paginationState = table.getState().pagination;
+          await worldAnvilAPI.updateArticleByField(
+            articleID,
+            "excerpt",
+            newExcerpt,
+          );
+          table.setPagination(paginationState);
+          await worldAnvilAPI.getArticle(articleID, true);
+          table.setPagination(paginationState);
+        }}
+        editing={editing}
+        setEditing={setEditing}
+        isTruncated={isTruncated}
+      ></EditableCell>
+      {!editing && excerptValue !== "" && (
+        <Button
+          onClick={toggleExpand}
+          variant="secondary"
+          title={isTruncated ? "Expand excerpt" : "Collapse excerpt"}
+          aria-label={isTruncated ? "Expand excerpt" : "Collapse excerpt"}
+        >
+          {isTruncated ? (
+            <FontAwesomeIcon icon={faExpand} />
+          ) : (
+            <FontAwesomeIcon icon={faCompress} />
+          )}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function ArticleTable({
   data,
   getRowCanExpand,
@@ -157,51 +287,10 @@ export function ArticleTable({
       id: "editBrigid",
       accessorFn: (row) => row.id,
       cell: (info: any) => {
-        const [isLoading, setIsLoading] = useState(false);
         const articleId = info.getValue() as string;
         const articleTitle = info.row.original.title;
-
-        const handleEdit = async () => {
-          if (isLoading) {
-            return;
-          }
-
-          setIsLoading(true);
-          try {
-            await worldAnvilAPI.getArticle(articleId, true);
-            await router.push(`/worldanvil/articles/${articleId}/edit`);
-          } catch (error) {
-            console.error("Error loading article for Brigid editor:", error);
-            dispatch(
-              addNotification(
-                `Unable to load ${articleTitle} for editing.`,
-                "danger",
-              ),
-            );
-            setIsLoading(false);
-          }
-        };
-
         return (
-          <Button
-            type="button"
-            onClick={() => void handleEdit()}
-            className="edit-url-brigid"
-            variant="secondary"
-            disabled={isLoading}
-            title={
-              isLoading
-                ? `Loading ${articleTitle} for editing`
-                : `Edit ${articleTitle} in Brigid`
-            }
-            aria-label={
-              isLoading
-                ? `Loading ${articleTitle} for editing`
-                : `Edit ${articleTitle} in Brigid`
-            }
-          >
-            <FontAwesomeIcon icon={faFileEdit} />
-          </Button>
+          <EditBrigidButton articleId={articleId} articleTitle={articleTitle} />
         );
       },
       header: "Brigid Edit",
@@ -640,31 +729,7 @@ export function ArticleTable({
     {
       accessorFn: (row) => row.icon,
       id: "icon",
-      cell: (info) => {
-        const value = info.getValue() !== null ? String(info.getValue()) : "";
-        const [editing, setEditing] = useState(false);
-        return (
-          <div className="icon-container">
-            <EditableIcons
-              value={value}
-              onSave={async (newIcon) => {
-                const paginationState = table.getState().pagination;
-                const articleID = info.row.original.id;
-                await worldAnvilAPI.updateArticleByField(
-                  articleID,
-                  "icon",
-                  newIcon,
-                );
-                table.setPagination(paginationState);
-                await worldAnvilAPI.getArticle(articleID, true);
-                table.setPagination(paginationState);
-              }}
-              editing={editing}
-              setEditing={setEditing}
-            ></EditableIcons>
-          </div>
-        );
-      },
+      cell: (info) => <IconCell info={info} table={table} />,
       header: "Icon",
       footer: (props) => props.column.id,
     },
@@ -688,55 +753,7 @@ export function ArticleTable({
     {
       accessorFn: (row) => row.excerpt,
       id: "excerpt",
-      cell: (info) => {
-        const [expanded, setExpanded] = useState(false);
-        const [editing, setEditing] = useState(false);
-
-        const toggleExpand = () => {
-          setExpanded(!expanded);
-        };
-
-        const excerptValue =
-          info.getValue() !== null ? String(info.getValue()) : "";
-        const isTruncated = !expanded;
-
-        return (
-          <div className="excerpt-container">
-            <EditableCell
-              value={excerptValue}
-              onSave={async (newExcerpt) => {
-                const paginationState = table.getState().pagination;
-                const articleID = info.row.original.id;
-                await worldAnvilAPI.updateArticleByField(
-                  articleID,
-                  "excerpt",
-                  newExcerpt,
-                );
-                table.setPagination(paginationState);
-                await worldAnvilAPI.getArticle(articleID, true);
-                table.setPagination(paginationState);
-              }}
-              editing={editing}
-              setEditing={setEditing}
-              isTruncated={isTruncated}
-            ></EditableCell>
-            {!editing && excerptValue !== "" && (
-              <Button
-                onClick={toggleExpand}
-                variant="secondary"
-                title={isTruncated ? "Expand excerpt" : "Collapse excerpt"}
-                aria-label={isTruncated ? "Expand excerpt" : "Collapse excerpt"}
-              >
-                {isTruncated ? (
-                  <FontAwesomeIcon icon={faExpand} />
-                ) : (
-                  <FontAwesomeIcon icon={faCompress} />
-                )}
-              </Button>
-            )}
-          </div>
-        );
-      },
+      cell: (info) => <ExcerptCell info={info} table={table} />,
       header: "Excerpt",
       footer: (props) => props.column.id,
     },

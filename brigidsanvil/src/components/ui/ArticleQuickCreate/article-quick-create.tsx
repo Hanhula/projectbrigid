@@ -80,7 +80,7 @@ export const ArticleQuickCreate = () => {
   const handleInputChange = (
     event: React.ChangeEvent<
       HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-    >
+    >,
   ) => {
     setForm({
       ...form,
@@ -102,7 +102,7 @@ export const ArticleQuickCreate = () => {
     }
 
     const selectedType = Object.entries(ArticleTypes).find(
-      ([key, value]) => key === form.type
+      ([key, value]) => key === form.type,
     );
 
     if (!selectedType) {
@@ -294,7 +294,8 @@ export const ArticleQuickCreate = () => {
           {isSubmitting && (
             <span>
               Creating & updating logic... If this is still here but it says
-              it's done, it's still updating so the Edit URL button works!
+              it&apos;s done, it&apos;s still updating so the Edit URL button
+              works!
             </span>
           )}
         </div>
@@ -304,8 +305,8 @@ export const ArticleQuickCreate = () => {
           <Alert variant="success">
             <Alert.Heading>Article Created</Alert.Heading>
             <p>
-              Article '{articleData.title}' has been created successfully with
-              ID: {articleData.id}
+              Article &apos;{articleData.title}&apos; has been created
+              successfully with ID: {articleData.id}
             </p>
           </Alert>
           <div className="button-container">
@@ -320,7 +321,7 @@ export const ArticleQuickCreate = () => {
               {generateMention(
                 articleData.id,
                 articleData.entityClass,
-                articleData.title
+                articleData.title,
               )}
             </OverlayTrigger>
             <OverlayTrigger
@@ -367,7 +368,7 @@ export const ArticleQuickCreate = () => {
       {error && (
         <div className="render-details-container">
           <Alert variant="danger">
-            An error has occurred! If it's a server error, please take a
+            An error has occurred! If it&apos;s a server error, please take a
             screenshot of this page and show @hanhula.<br></br>Error message:{" "}
             {error}
           </Alert>

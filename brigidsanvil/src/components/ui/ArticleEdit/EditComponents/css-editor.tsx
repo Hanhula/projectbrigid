@@ -268,7 +268,7 @@ const CssEditor = ({
     currentValueRef.current = resetValue;
     setHasContent(resetValue.length > 0);
     reconfigureHeight(resetValue.length > 0 ? "content" : "collapsed");
-  }, [editedContent, existingContent, resetSignal]);
+  }, [editedContent, existingContent, resetSignal, reconfigureHeight]);
 
   const isFocusedEditor = lastFocusedEditor === fieldIdentifier;
 
