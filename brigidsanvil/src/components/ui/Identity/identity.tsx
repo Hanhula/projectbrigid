@@ -1,44 +1,85 @@
 import React, { useEffect, useState } from "react";
-import { Form, Button } from "react-bootstrap";
+import { Alert, Button, Form } from "react-bootstrap";
 import { useDispatch, useSelector } from "react-redux";
-import { selectIdentity } from "@/components/store/apiSlice";
+import { resetApiState, selectIdentity } from "@/components/store/apiSlice";
 import { useWorldAnvilAPI } from "@/components/api/worldanvil";
-import { selectAuthToken, setAuthToken } from "@/components/store/authSlice";
-import Cookies from "universal-cookie";
+import {
+  selectSessionStatus,
+  setSessionStatus,
+} from "@/components/store/authSlice";
+import {
+  endSession,
+  establishSession,
+} from "@/components/auth/session-client";
 
 import "./identity.scss";
 
 const IdentityForm = () => {
   const dispatch = useDispatch();
 
-  const authToken = useSelector(selectAuthToken);
+  const sessionStatus = useSelector(selectSessionStatus);
   const identity = useSelector(selectIdentity);
   const [placeholderToken, setPlaceholderToken] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const worldAnvilAPI = useWorldAnvilAPI();
 
   useEffect(() => {
+    if (sessionStatus !== "authenticated" || identity.success) {
+      return;
+    }
+
     const fetchData = async () => {
-      if (authToken && !identity.success) {
-        try {
-          const identityData = await worldAnvilAPI.verifyIdentity();
-          await worldAnvilAPI.getWorlds(identityData.id);
-        } catch (error) {
-          setPlaceholderToken("");
-          dispatch(setAuthToken(null));
-          console.error(error);
-        }
+      try {
+        const identityData = await worldAnvilAPI.verifyIdentity();
+        await worldAnvilAPI.getWorlds(identityData.id);
+      } catch (error) {
+        console.error(error);
+        // A rejected token must not stay in the session cookie.
+        await endSession();
+        dispatch(resetApiState());
+        dispatch(setSessionStatus("anonymous"));
+        setFormError(
+          "That token was rejected by World Anvil. Please check it and try again.",
+        );
       }
     };
 
     fetchData();
-  }, [authToken, identity.success, worldAnvilAPI, dispatch]);
+  }, [sessionStatus, identity.success, worldAnvilAPI, dispatch]);
 
-  const setupAuthentication = async (event: any) => {
+  const setupAuthentication = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ) => {
     event.preventDefault();
-    const cookies = new Cookies();
-    cookies.set("authToken", placeholderToken, { path: "/" });
-    dispatch(setAuthToken(placeholderToken));
+
+    const token = placeholderToken.trim();
+
+    if (!token) {
+      setFormError("Enter your World Anvil authentication token.");
+      return;
+    }
+
+    setFormError(null);
+    setIsSubmitting(true);
+
+    try {
+      // The token is handed to the server once and stored in an HttpOnly
+      // cookie, so it is never kept in JavaScript or Redux.
+      await establishSession(token);
+      dispatch(resetApiState());
+      dispatch(setSessionStatus("authenticated"));
+      setPlaceholderToken("");
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : "Unable to start a session. Please try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -61,7 +102,9 @@ const IdentityForm = () => {
               <br />
               <Form.Label>Authentication Token</Form.Label>
               <Form.Control
-                type="string"
+                type="password"
+                autoComplete="off"
+                spellCheck={false}
                 placeholder="Enter WorldAnvil Authentication Token"
                 value={placeholderToken}
                 onChange={(e) => setPlaceholderToken(e.target.value)}
@@ -70,8 +113,13 @@ const IdentityForm = () => {
                 {"Do not share this with anyone else!"}
               </Form.Text>
             </Form.Group>
-            <Button variant="primary" type="submit">
-              Submit
+            {formError && (
+              <Alert variant="danger" role="alert">
+                {formError}
+              </Alert>
+            )}
+            <Button variant="primary" type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Signing in..." : "Submit"}
             </Button>
           </Form>
         </div>

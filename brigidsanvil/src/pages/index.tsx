@@ -3,14 +3,14 @@ import { Inter } from "next/font/google";
 import Homepage from "@/components/ui/Homepage/homepage";
 import styles from "@/styles/Home.module.css";
 import { selectIdentity } from "@/components/store/apiSlice";
-import { selectAuthToken } from "@/components/store/authSlice";
+import { selectIsAuthenticated } from "@/components/store/authSlice";
 import { useSelector } from "react-redux";
 
 const inter = Inter({ subsets: ["latin"] });
 
 export default function Home() {
   const identity = useSelector(selectIdentity);
-  const authToken = useSelector(selectAuthToken);
+  const isAuthenticated = useSelector(selectIsAuthenticated);
 
   return (
     <>
@@ -25,7 +25,7 @@ export default function Home() {
       </Head>
       <main>
         <div className={`${styles.main}`}>
-          {authToken && identity.success && <Homepage />}
+          {isAuthenticated && identity.success && <Homepage />}
         </div>
       </main>
     </>

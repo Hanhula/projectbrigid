@@ -13,9 +13,8 @@ import {
 import { useDispatch, useSelector, useStore } from "react-redux";
 import WorldSelect from "../WorldSelect/worldselect";
 import {
-  resetAuthState,
-  selectAuthToken,
-  setAuthToken,
+  selectSessionStatus,
+  setSessionStatus,
 } from "@/components/store/authSlice";
 import IdentityForm from "../Identity/identity";
 import {
@@ -28,7 +27,7 @@ import { Button, Dropdown, Modal, Navbar } from "react-bootstrap";
 library.add(fas);
 import "rpg-awesome/css/rpg-awesome.min.css";
 import { library } from "@fortawesome/fontawesome-svg-core";
-import Cookies from "universal-cookie";
+import { endSession } from "@/components/auth/session-client";
 import persistStoreWrapper, { AppStore } from "@/components/store/store";
 import {
   BarChart3,
@@ -58,7 +57,8 @@ const NavBar = () => {
   const worldArticles = useSelector(selectWorldArticlesByWorld(world.id));
   const articles = worldArticles!.articles;
   const identity = useSelector(selectIdentity);
-  const authToken = useSelector(selectAuthToken);
+  const sessionStatus = useSelector(selectSessionStatus);
+  const isAuthenticated = sessionStatus === "authenticated";
   const dispatch = useDispatch();
   const store = useStore<AppStore>();
   const [showClearModal, setShowClearModal] = useState(false);
@@ -66,22 +66,21 @@ const NavBar = () => {
 
   const logoutButton = async (event?: React.MouseEvent<HTMLElement>) => {
     event?.preventDefault();
-    const cookies = new Cookies();
-    cookies.remove("authToken", { path: "/" });
-    dispatch(setAuthToken(null));
+    await endSession();
+    dispatch(setSessionStatus("anonymous"));
+    dispatch(resetApiState());
+    dispatch(resetArticleState());
     await router.push("/");
   };
 
   const clearLocalData = async () => {
     setIsClearing(true);
     try {
-      const cookies = new Cookies();
-      cookies.remove("authToken", { path: "/" });
-      cookies.remove("brigid-cookie-consent", { path: "/" });
+      await endSession();
+      document.cookie = "brigid-cookie-consent=; Path=/; Max-Age=0";
 
-      dispatch(setAuthToken(null));
+      dispatch(setSessionStatus("anonymous"));
       dispatch(resetApiState());
-      dispatch(resetAuthState());
       dispatch(resetArticleState());
 
       if (typeof window !== "undefined") {
@@ -109,9 +108,10 @@ const NavBar = () => {
 
   return (
     <div>
-      {(!authToken || !identity.success) && <IdentityForm />}
+      {(sessionStatus === "anonymous" ||
+        (isAuthenticated && !identity.success)) && <IdentityForm />}
       <div className="navigation">
-        {authToken && identity.success && (
+        {isAuthenticated && identity.success && (
           <Navbar expand="lg" bg="dark" data-bs-theme="dark">
             <Navbar.Brand as={Link} href="/">
               <i className="ra ra-anvil"> </i>

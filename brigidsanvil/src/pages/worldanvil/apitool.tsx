@@ -9,12 +9,12 @@ import {
 import "./apitool.scss";
 import WorldSelect from "@/components/ui/WorldSelect/worldselect";
 import Articles from "@/components/ui/Articles/articles";
-import { selectAuthToken } from "@/components/store/authSlice";
+import { selectIsAuthenticated } from "@/components/store/authSlice";
 import Head from "next/head";
 import { Container } from "react-bootstrap";
 
 const APITool = () => {
-  const authToken = useSelector(selectAuthToken);
+  const isAuthenticated = useSelector(selectIsAuthenticated);
   const identity = useSelector(selectIdentity);
   const worlds = useSelector(selectWorlds);
   const world = useSelector(selectWorld);
@@ -24,7 +24,7 @@ const APITool = () => {
       <Head>
         <title>Articles Explorer</title>
       </Head>
-      {authToken && identity.success && (
+      {isAuthenticated && identity.success && (
         <div className="row">
           <div className="col">
             <h1>Articles Explorer</h1>

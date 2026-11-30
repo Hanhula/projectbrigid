@@ -1,12 +1,12 @@
 import { selectIdentity } from "@/components/store/apiSlice";
-import { selectAuthToken } from "@/components/store/authSlice";
+import { selectIsAuthenticated } from "@/components/store/authSlice";
 import { WorldStatistics } from "@/components/ui/Statistics/worldStatistics";
 import Head from "next/head";
 import { useSelector } from "react-redux";
 import { Col, Container, Row } from "react-bootstrap";
 
 export default function Statistics() {
-  const authToken = useSelector(selectAuthToken);
+  const isAuthenticated = useSelector(selectIsAuthenticated);
   const identity = useSelector(selectIdentity);
 
   return (
@@ -16,7 +16,7 @@ export default function Statistics() {
       </Head>
       <Row>
         <Col>
-          {authToken && identity.success && (
+          {isAuthenticated && identity.success && (
             <Container>
               <h1
                 className="text-center"

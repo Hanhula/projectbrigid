@@ -6,9 +6,8 @@ import { useSelector } from "react-redux";
 import React from "react";
 
 import ArticleView from "@/components/ui/ArticleView/article-view";
-import { selectAuthToken } from "@/components/store/authSlice";
+import { selectIsAuthenticated } from "@/components/store/authSlice";
 import Head from "next/head";
-import IdentityForm from "@/components/ui/Identity/identity";
 
 export async function getServerSideProps(context: any) {
   return {
@@ -20,7 +19,7 @@ const ArticlePage: React.FC = () => {
   const router = useRouter();
   const { slug } = router.query;
 
-  const authToken = useSelector(selectAuthToken);
+  const isAuthenticated = useSelector(selectIsAuthenticated);
   const identity = useSelector(selectIdentity);
 
   const world = useSelector(selectWorld);
@@ -40,8 +39,7 @@ const ArticlePage: React.FC = () => {
       <Head>
         <title>Article Viewer</title>
       </Head>
-      {!authToken || (!identity.success && <IdentityForm></IdentityForm>)}
-      {authToken && identity.success && <ArticleView article={article} />}
+      {isAuthenticated && identity.success && <ArticleView article={article} />}
     </div>
   );
 };

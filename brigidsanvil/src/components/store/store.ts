@@ -10,7 +10,6 @@ import { authSlice } from "./authSlice";
 import { articleSlice, migratePersistedArticleState } from "./articlesSlice";
 import { notificationSlice } from "./notificationsSlice";
 import createIdbStorage from "@piotr-cz/redux-persist-idb-storage";
-import Cookies from "universal-cookie";
 
 // Used to prevent the loading state from persisting across refreshes.
 const apiTransform = createTransform(
@@ -63,17 +62,13 @@ const persistConfig = {
 
 const persistedReducer = persistReducer(persistConfig, reducers);
 
-const cookies = new Cookies();
-const initialAuthToken = cookies.get("authToken");
-
 const makeStore = () =>
   configureStore({
     reducer: persistedReducer,
     middleware: [thunkMiddleware],
-    devTools: true,
-    preloadedState: {
-      [authSlice.name]: { authToken: initialAuthToken },
-    },
+    // DevTools stay out of production builds: the store holds world and article
+    // data that should not be readable by anyone with a browser.
+    devTools: process.env.NODE_ENV !== "production",
   });
 
 export type AppStore = ReturnType<typeof makeStore>;

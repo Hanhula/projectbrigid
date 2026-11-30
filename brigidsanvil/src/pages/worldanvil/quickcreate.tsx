@@ -1,5 +1,5 @@
 import { selectIdentity, selectWorld } from "@/components/store/apiSlice";
-import { selectAuthToken } from "@/components/store/authSlice";
+import { selectIsAuthenticated } from "@/components/store/authSlice";
 import Head from "next/head";
 import { useSelector } from "react-redux";
 import "./quickcreate.scss";
@@ -7,7 +7,7 @@ import { ArticleQuickCreate } from "@/components/ui/ArticleQuickCreate/article-q
 import { Container } from "react-bootstrap";
 
 export default function QuickCreate() {
-  const authToken = useSelector(selectAuthToken);
+  const isAuthenticated = useSelector(selectIsAuthenticated);
   const identity = useSelector(selectIdentity);
   const world = useSelector(selectWorld);
 
@@ -16,25 +16,22 @@ export default function QuickCreate() {
       <Head>
         <title>Quick Create</title>
       </Head>
-      {authToken && identity.success && world.id && (
+      {isAuthenticated && identity.success && world.id && (
         <ArticleQuickCreate></ArticleQuickCreate>
       )}
-      {!authToken ||
-        !identity.success ||
-        (!world.id && (
-          <Container>
-            <h1
-              className="text-center"
-              style={{ marginTop: "0.3em", padding: "0.2em" }}
-            >
-              Quick Create
-            </h1>
-            <p className="text-center">
-              You must be logged in and have a world selected to use this
-              feature.
-            </p>
-          </Container>
-        ))}
+      {(!isAuthenticated || !identity.success || !world.id) && (
+        <Container>
+          <h1
+            className="text-center"
+            style={{ marginTop: "0.3em", padding: "0.2em" }}
+          >
+            Quick Create
+          </h1>
+          <p className="text-center">
+            You must be logged in and have a world selected to use this feature.
+          </p>
+        </Container>
+      )}
     </div>
   );
 }
