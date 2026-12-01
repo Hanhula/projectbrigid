@@ -6,98 +6,34 @@ import { fas, faSquare, IconName } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { findIconDefinition } from "@fortawesome/fontawesome-svg-core";
 
-const SAFE_URL_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
-const SAFE_TAG_NAME_PATTERN = /^[a-zA-Z][a-zA-Z0-9-]*$/;
-const RELATIVE_URL_PATTERN = /^[A-Za-z0-9._~-]+$/;
-
-/**
- * WorldAnvil content ends up in anchors and in re-serialized HTML, so every URL
- * has to be checked first: BBCode happily turns `[url=javascript:...]` into a
- * live script link, and `[img]javascript:...[/img]` into a broken image tag.
- * Only http(s), mailto, same-origin paths, fragments and plain identifiers
- * (WorldAnvil article ids/slugs) are allowed through.
- */
-export function sanitizeUrl(rawUrl: string | undefined): string | null {
-  if (!rawUrl) {
-    return null;
-  }
-
-  const value = rawUrl.trim();
-
-  if (!value) {
-    return null;
-  }
-
-  // Characters that can never appear literally in a URL and would have to be
-  // escaped before they could reach HTML: reject them outright.
-  if (/[\s<>"`]/.test(value)) {
-    return null;
-  }
-
-  if (value.startsWith("#")) {
-    return value;
-  }
-
-  if (value.startsWith("/")) {
-    // Protocol relative URLs ("//evil.example") are not same-origin.
-    return value.startsWith("//") ? null : value;
-  }
-
-  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value)) {
-    try {
-      return SAFE_URL_PROTOCOLS.has(new URL(value).protocol) ? value : null;
-    } catch {
-      return null;
-    }
-  }
-
-  return RELATIVE_URL_PATTERN.test(value) ? value : null;
-}
-
-function escapeAttributeValue(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/"/g, "&quot;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
-
 export function elementToString(element: DOMNode): string {
   if (element.type === "text" && "data" in element) {
     return element.data || "";
-  }
-
-  if (!("name" in element) || !element.name) {
-    return "";
-  }
-
-  const tagName = SAFE_TAG_NAME_PATTERN.test(element.name)
-    ? element.name
-    : "span";
-
-  if (tagName === "br") {
+  } else if ("name" in element && element.name === "br") {
     return "<br>";
-  }
-
-  const hasChildren =
-    "children" in element && element.children && element.children.length > 0;
-
-  if (hasChildren) {
+  } else if (
+    "children" in element &&
+    element.children &&
+    element.children.length > 0
+  ) {
     const childStrings = element.children.map((child) => {
       return elementToString(child);
     });
-    const href = sanitizeUrl(element.attribs.href);
 
-    if (href) {
-      return `<${tagName} href="${escapeAttributeValue(
-        href,
-      )}">${childStrings.join("")}</${tagName}>`;
+    if (element.attribs.href) {
+      return `<${element.name} href="${
+        element.attribs.href
+      }">${childStrings.join("")}</${element.name}>`;
+    } else {
+      return `<${element.name || ""}>${childStrings.join("")}</${
+        element.name || ""
+      }>`;
     }
-
-    return `<${tagName}>${childStrings.join("")}</${tagName}>`;
+  } else if ("name" in element) {
+    return `<${element.name || ""}></${element.name || ""}>`;
+  } else {
+    return "";
   }
-
-  return `<${tagName}></${tagName}>`;
 }
 
 export const findIconByString = (iconName: string) => {
@@ -134,7 +70,7 @@ export const customTransform = (domNode: DOMNode) => {
     "children" in domNode
   ) {
     const reactChildren = domNode.children.map(
-      (childNode: DOMNode) => {
+      (childNode: DOMNode, index: number) => {
         if (childNode.type === "text" && "data" in childNode) {
           return childNode.data;
         } else {
@@ -143,31 +79,22 @@ export const customTransform = (domNode: DOMNode) => {
       },
     );
 
-    const renderedChildren = reactChildren.filter(
-      (child: any) => child !== null,
-    );
-    const href = sanitizeUrl(domNode.attribs.href);
-
-    if (!href) {
-      // An unsafe target (for example a javascript: URL) is rendered as text.
-      return <span>{renderedChildren}</span>;
-    }
-
-    if (href.startsWith("#")) {
-      return <a href={href}>{renderedChildren}</a>;
-    }
-
-    if (/^https?:/i.test(href)) {
+    const isExternal = domNode.attribs.href?.startsWith("http");
+    if (isExternal) {
       return (
-        <a href={href} rel="noopener noreferrer">
-          {renderedChildren}
+        <a href={domNode.attribs.href}>
+          {reactChildren.filter((child: any) => child !== null)}
         </a>
       );
     }
 
-    const articleId = href.replace(/^\/+/, "");
-    const fullPath = `/worldanvil/articles/${encodeURIComponent(articleId)}/view`;
-    return <Link href={fullPath}>{renderedChildren}</Link>;
+    const articleId = domNode.attribs.href;
+    const fullPath = `/worldanvil/articles/${articleId}/view`;
+    return (
+      <Link href={fullPath}>
+        {reactChildren.filter((child: any) => child !== null)}
+      </Link>
+    );
   }
 
   if (
