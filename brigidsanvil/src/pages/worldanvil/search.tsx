@@ -9,7 +9,7 @@ import {
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Head from "next/head";
 import Link from "next/link";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Card, Form, InputGroup } from "react-bootstrap";
 import { useSelector } from "react-redux";
 import "./search.scss";
@@ -26,7 +26,7 @@ import {
 function WorldAnvilSearch() {
   const world = useSelector(selectWorld);
   const worldArticles = useSelector(selectWorldArticlesByWorld(world.id));
-  const articles = worldArticles?.articles || [];
+  const articles = useMemo(() => worldArticles?.articles || [], [worldArticles]);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const [isIndexing, setIsIndexing] = useState(true); // Track the indexing process

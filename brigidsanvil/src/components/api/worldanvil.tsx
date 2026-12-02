@@ -17,7 +17,6 @@ import {
   resetArticleFetchProgress,
   selectArticleFetchProgress,
 } from "@/components/store/apiSlice";
-import { selectAuthToken } from "../store/authSlice";
 import {
   ArticleEditState,
   EditStateByWorld,
@@ -42,7 +41,6 @@ const CallType = {
 export function useWorldAnvilAPI() {
   const dispatch = useDispatch();
   const identity = useSelector(selectIdentity);
-  const authToken = useSelector(selectAuthToken);
   const world = useSelector(selectWorld);
   const worldArticlesSelector = useMemo(
     () => selectWorldArticlesByWorld(world.id),
@@ -85,22 +83,17 @@ export function useWorldAnvilAPI() {
     callType: string,
     body?: string,
   ) {
-    let options: {};
+    // The WorldAnvil token lives in an HttpOnly session cookie, so the browser
+    // authenticates the proxy automatically and never handles the credential
+    // itself.
+    const options: RequestInit = {
+      method: callType,
+      credentials: "same-origin",
+    };
+
     if (body) {
-      options = {
-        method: callType,
-        headers: {
-          authorization: authToken,
-        },
-        body: body,
-      };
-    } else {
-      options = {
-        method: callType,
-        headers: {
-          authorization: authToken,
-        },
-      };
+      options.headers = { "content-type": "application/json" };
+      options.body = body;
     }
 
     try {

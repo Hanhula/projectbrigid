@@ -71,22 +71,19 @@ function EditableIcons({
   tooltipContent?: React.JSX.Element | string;
 }) {
   const [editedValue, setEditedValue] = useState(initialValue);
-  const [selectedStyle, setSelectedStyle] = useState("fas");
+  const [selectedStyle, setSelectedStyle] = useState(() => {
+    const stylePrefix = initialValue.split(" ")[0];
+    if (["fas", "far", "fal", "fad", "fat"].includes(stylePrefix)) {
+      return stylePrefix;
+    }
+    return "fas";
+  });
   const [selectedIcon, setSelectedIcon] = useState<IconsType | null>(null);
   const [faPage, setFAPage] = useState(1);
   const [rpgPage, setRPGPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
   const [faPageInput, setFAPageInput] = useState("");
   const [rpgPageInput, setRPGPageInput] = useState("");
-
-  useEffect(() => {
-    const stylePrefix = initialValue.split(" ")[0];
-    if (["fas", "far", "fal", "fad", "fat"].includes(stylePrefix)) {
-      setSelectedStyle(stylePrefix);
-    } else {
-      setSelectedStyle("fas");
-    }
-  }, []);
 
   const isSmallScreen = useMediaQuery({ query: "(max-width: 576px)" });
   const numIconsOnPage = 24;

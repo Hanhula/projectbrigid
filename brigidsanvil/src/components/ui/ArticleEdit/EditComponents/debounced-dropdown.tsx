@@ -1,7 +1,7 @@
 import Select from "react-select";
 import { useSelector, useDispatch } from "react-redux";
 import { debounce } from "lodash";
-import { useState, useEffect, useMemo } from "react";
+import { useCallback, useState, useEffect, useMemo } from "react";
 import {
   makeSelectEditedContentValueByID,
   selectWorldArticlesByWorld,
@@ -10,6 +10,13 @@ import {
 import { World } from "@/components/types/world";
 import { Article } from "@/components/types/article";
 import { selectStyles } from "@/components/types/component-types/select-styles";
+
+// A stable key describing the current selection, used to avoid replacing the
+// local value (and re-rendering) when the selection did not actually change.
+const selectionKey = (value: any) =>
+  Array.isArray(value)
+    ? value.map((option) => option?.value ?? "").join("|")
+    : (value?.value ?? "");
 
 const DebouncedDropdown = ({
   entityClass,
@@ -34,10 +41,6 @@ const DebouncedDropdown = ({
   );
   const editedContent = useSelector(selectEditedContentValueByID);
 
-  if (!article || article === undefined || article === null) {
-    return null; // Return null instead of undefined
-  }
-
   const options = useMemo(
     () =>
       currentArticles
@@ -58,9 +61,13 @@ const DebouncedDropdown = ({
     [options],
   );
 
+  // The article's stored value for this field, used as the fallback when the
+  // field has no locally edited value yet.
+  const articleFieldValue = article[fieldIdentifier];
+
   // Calculate current value from edited content first, then fallback to article data.
-  const getInitialValue = () => {
-    const fieldValue = editedContent ?? article[fieldIdentifier];
+  const getInitialValue = useCallback(() => {
+    const fieldValue = editedContent ?? articleFieldValue;
 
     if (!fieldValue || fieldValue === null || fieldValue === undefined) {
       return isMulti ? [] : null;
@@ -74,16 +81,22 @@ const DebouncedDropdown = ({
 
       return optionsById[targetId] || null;
     }
-  };
+  }, [editedContent, articleFieldValue, optionsById, isMulti]);
 
   // Use local state to control the dropdown value
   const [currentValue, setCurrentValue] = useState(() => getInitialValue());
 
   // Update local state when edited content, article data, or options change.
+  // The functional update keeps the previous reference when the selection is
+  // unchanged, so syncing cannot replace the value mid-keystroke or loop.
   useEffect(() => {
-    const articleValue = getInitialValue();
-    setCurrentValue(articleValue);
-  }, [editedContent, article[fieldIdentifier], optionsById, isMulti]);
+    const nextValue = getInitialValue();
+    setCurrentValue((previousValue) =>
+      selectionKey(previousValue) === selectionKey(nextValue)
+        ? previousValue
+        : nextValue,
+    );
+  }, [getInitialValue]);
 
   const delayedDispatch = useMemo(
     () =>

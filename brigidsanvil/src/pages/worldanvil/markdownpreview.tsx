@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Alert, Button, Col, Form, Row } from "react-bootstrap";
 import { useSelector } from "react-redux";
 import { selectIdentity } from "@/components/store/apiSlice";
-import { selectAuthToken } from "@/components/store/authSlice";
+import { selectIsAuthenticated } from "@/components/store/authSlice";
 import WorldAnvilParser from "@/components/ui/ArticleView/CustomRenderers/WorldAnvilParser/worldanvil-parser";
 
 const starterMarkdown = `# My World Entry
@@ -325,7 +325,7 @@ const markdownToWorldAnvilBbCode = (markdown: string) => {
 };
 
 export default function MarkdownPreviewPage() {
-  const authToken = useSelector(selectAuthToken);
+  const isAuthenticated = useSelector(selectIsAuthenticated);
   const identity = useSelector(selectIdentity);
   const [markdown, setMarkdown] = useState(starterMarkdown);
   const [copiedField, setCopiedField] = useState<"markdown" | "bbcode" | null>(
@@ -360,7 +360,7 @@ export default function MarkdownPreviewPage() {
       <Head>
         <title>Markdown Preview</title>
       </Head>
-      {authToken && identity.success ? (
+      {isAuthenticated && identity.success ? (
         <div className="container" style={{ paddingTop: "1.5rem" }}>
           <h1 className="text-center">Markdown → WorldAnvil BBCode Preview</h1>
           <p className="text-muted text-center">

@@ -43,7 +43,7 @@ const createTestStore = (editStateByWorld: Record<string, unknown>) => {
         },
       },
       [authSlice.name]: {
-        authToken: "token-1",
+        status: "authenticated",
       },
       [articleSlice.name]: {
         worldArticles: [],
@@ -190,6 +190,12 @@ describe("useWorldAnvilAPI updateEditedArticleByFields", () => {
 
     const patchOptions = fetchMock.mock.calls[0][1] as RequestInit;
     expect(patchOptions.method).toBe("PATCH");
+    // The session cookie authenticates the request, so no token is sent from
+    // the client and no credential ever reaches JavaScript.
+    expect(patchOptions.headers).toEqual({
+      "content-type": "application/json",
+    });
+    expect(patchOptions.credentials).toBe("same-origin");
     expect(JSON.parse(String(patchOptions.body))).toEqual({
       content: "patched from fallback world",
     });
